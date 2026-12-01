@@ -7,7 +7,7 @@
 
 ### 工作与效率
 
-- [migu-worklog-flow](migu-worklog-flow/) — [公司]月度工作登记全流程——Confluence 任务汇总与 Jira 子任务对齐、按 Git 提交起草工作说明并经审计敏感词检查、用 ego-lite 或 REST 登记 Jira 工作日志并校验、填写 Confluence 月度总结、统计代码量。当用户要登记/核对 Jira 工作日志、对齐 Confluence 与 Jira 任务、填写月度成果物汇总或统计月度代码量时使用。
+- [monthly-worklog-flow](monthly-worklog-flow/) — 月度工作登记全流程——Confluence 任务汇总与 Jira 子任务对齐、按 Git 提交起草工作说明并经审计敏感词检查、用 ego-lite 或 REST 登记 Jira 工作日志并校验、填写 Confluence 月度总结、统计代码量。当用户要登记/核对 Jira 工作日志、对齐 Confluence 与 Jira 任务、填写月度成果物汇总或统计月度代码量时使用。
 - [git-line-stats](git-line-stats/) — 统计 Git 仓库在指定时间范围内、指定提交人的新增/删除/净增代码行数，自动排除依赖锁文件、测试数据、快照、文档等非代码文件。当用户要求统计代码量、提交行数、净增行数，或需要填写 Jira/Confluence 的「代码量统计」时使用。
 - [sensitive-word-check](sensitive-word-check/) — 检查 Jira 工作日志/工作内容描述中的审计敏感词与违规表述，依据《Jira工作日志填写规范（2022版）》V1.5（2026-11-24 更新）。当用户要写或检查工作日志、Jira 登记内容、工作内容描述、日报文本是否含禁词，或问"这个词能不能写""这句日志合规吗"时使用；也用于检查 Confluence 需求文档里的工作描述是否踩审计红线。触发词：敏感词、禁词、违禁词、审计红线、日志合规、工作日志检查、这个词能写吗。
 - [resume-craft](resume-craft/) — 分析简历与目标岗位 JD 的差距（gap）并改写简历——输出分级 gap 清单、匹配度评估和可直接使用的改写措辞，可选产出 PDF。当用户提到简历诊断、简历和岗位匹配吗、gap 分析、这个岗位能不能投、对着 JD 改简历、简历优化/改写、帮我写简历、求职材料准备时使用；用户只给一份简历或只给一个 JD 而想"看看问题/怎么改"时也要主动使用，即使用户没说出"gap"或"JD"这两个词。

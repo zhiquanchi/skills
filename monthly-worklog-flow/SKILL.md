@@ -1,10 +1,10 @@
 ---
-name: migu-worklog-flow
-description: [公司]月度工作登记全流程——Confluence 任务汇总与 Jira 子任务对齐、按 Git 提交起草工作说明并经审计敏感词检查、用 ego-lite 或 REST 登记 Jira 工作日志并校验、填写 Confluence 月度总结、统计代码量。当用户要登记/核对 Jira 工作日志、对齐 Confluence 与 Jira 任务、填写月度成果物汇总或统计月度代码量时使用。
+name: monthly-worklog-flow
+description: 月度工作登记全流程——Confluence 任务汇总与 Jira 子任务对齐、按 Git 提交起草工作说明并经审计敏感词检查、用 ego-lite 或 REST 登记 Jira 工作日志并校验、填写 Confluence 月度总结、统计代码量。当用户要登记/核对 Jira 工作日志、对齐 Confluence 与 Jira 任务、填写月度成果物汇总或统计月度代码量时使用。
 version: 1.0.0
 ---
 
-# [公司]月度工作登记全流程
+# 月度工作登记全流程
 
 把一次月度工作登记从「任务对齐」到「代码量统计」的完整链路固化下来。共 6 步，按顺序执行。
 
@@ -117,11 +117,11 @@ PUT /confluence/rest/api/content/[编号已脱敏]
 ## 第 7 步：代码量统计
 
 ```bash
-bash ~/.codebuddy/skills/migu-worklog-flow/scripts/count.sh <repo> \
+bash ~/.codebuddy/skills/monthly-worklog-flow/scripts/count.sh <repo> \
   --since "2026-11-02" --until "2026-11-30 23:59" \
   --author zhiquanchi --author zhiquanchi --author zhiquanchi
 
-bash ~/.codebuddy/skills/migu-worklog-flow/scripts/batch.sh
+bash ~/.codebuddy/skills/monthly-worklog-flow/scripts/batch.sh
 ```
 
 输出格式：`新增行数：X，删除行数：Y，净增行数：Z`。口径与排除规则见 `scripts/` 与 `references/audit-rules.md`。
