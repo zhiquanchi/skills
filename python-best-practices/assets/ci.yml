@@ -1,0 +1,103 @@
+# 复制为 .github/workflows/ci.yml。
+# 矩阵策略：最低支持版本 + 最新稳定版必测；Linux 全矩阵，其他平台只测最新版。
+# 顺序让便宜的先失败：lint → 类型检查 → 测试。
+# 注意：uv sync --locked 要求 uv.lock 已入库，首次需本地跑 `uv lock`。
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # "最新稳定版" 要选 uv / python-build-standalone 真的提供的版本。
+        # 写一个还没发布稳定构建的版本（比如刚出的 3.15），setup-uv 会去拉 beta，
+        # 首跑就红。升级前先本地 `uv python list | grep 3.1x` 确认。
+        python-version: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest --cov --cov-report=term-missing --cov-report=xml -q
+      - name: 上传覆盖率
+        if: matrix.python-version == '3.14'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+
+  # 跨平台问题通常和 Python 版本无关，所以只测最新版、只跑测试（不重复 lint）
+  test-other-os:
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest -q
+
+  # 打包自检：能挡住 src layout 最常见的"wheel 里漏文件"
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv build
+      - name: 校验 wheel 内容
+        run: |
+          uv run --no-project python - <<'PY'
+          import sys, zipfile, glob
+          whl = sorted(glob.glob("dist/*.whl"))[-1]
+          names = zipfile.ZipFile(whl).namelist()
+          assert any(n.endswith("__init__.py") for n in names), f"包目录没进 wheel: {names}"
+          assert not any("/tests/" in n for n in names), "tests 不应随 wheel 发布"
+          print(f"{whl}: {len(names)} entries OK")
+          PY
+
+  # 可选 job：验证最低允许版本的依赖也能跑（防止 lock 掩盖下游兼容问题）
+  lowest:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --resolution lowest-direct
+      - run: uv run pytest -q -m "not slow"

@@ -1,0 +1,25 @@
+# 复制为项目根的 .pre-commit-config.yaml，然后 `pre-commit install`。
+# 只跑最快的检查（格式 + lint 自动修）；类型检查和测试留给 CI。
+# 钩子超过 2 秒，团队就开始用 --no-verify 绕过了。
+# rev 用 `pre-commit autoupdate` 定期升级。
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.5
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  # 提交信息里的大文件、私钥、合并冲突标记等基础卫生检查
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: detect-private-key

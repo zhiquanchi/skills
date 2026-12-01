@@ -1,0 +1,132 @@
+# pyproject.toml 模板
+# 用法：复制到项目根目录，替换 my-package / my_package，按需删减。
+# 假定：src layout，Python >= 3.11，uv 管理环境。
+#
+# 内部小工具可以再精简：删掉 readme / license-files / optional-dependencies /
+# coverage 相关段，只留 [build-system] + [project] + [project.scripts] +
+# [dependency-groups]。注意 readme 指向的 README.md 必须先存在，否则构建直接失败。
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+# 纯 Python 且想更快构建，可换成 uv_build（需 pin 版本，仅支持纯 Python）：
+#   requires = ["uv_build>=0.11,<0.12"]
+#   build-backend = "uv_build"
+# C 扩展用 setuptools，Rust 扩展用 maturin。
+
+[project]
+name = "my-package"                 # 发行名用连字符
+version = "0.1.0"
+description = "一句话说明这个包做什么"
+readme = "README.md"
+requires-python = ">=3.11"          # 唯一真正限制安装的字段，必须写
+license = "MIT"                     # PEP 639 SPDX 表达式；内部/专有包改成 LicenseRef-Proprietary 并换 LICENSE 文本
+license-files = ["LICENSE"]
+dependencies = [
+    # 只放运行时必需的依赖，带上限避免上游 break：
+    # "httpx>=0.27,<1",
+]
+
+[project.optional-dependencies]
+# 面向用户的功能 extras：pip install my-package[cli]
+cli = ["typer>=0.12"]
+
+[project.scripts]
+# main() 返回 int 退出码，入口内 raise SystemExit(main())
+# 注意：这一节要求 src/my_package/cli.py 里真的存在 main()。
+# 没有 CLI 就把整节删掉，否则安装后 `my-cli` 会 ModuleNotFoundError。
+my-cli = "my_package.cli:main"
+
+[dependency-groups]
+# 开发依赖（PEP 735），不会发布到 PyPI
+dev = [
+    { include-group = "lint" },
+    { include-group = "test" },
+]
+lint = [
+    "ruff>=0.17,<0.18",             # 设上限：ruff 的大版本会带来规则集变化
+    "mypy>=2.4",
+]
+test = [
+    "pytest>=9",
+    "pytest-cov>=7",
+]
+
+[tool.uv]
+required-version = ">=0.11"
+default-groups = ["dev"]            # uv sync / uv run 默认装上开发依赖
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/my_package"]
+
+# ---------------------------------------------------------------- 格式化 + lint
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"            # 必须与 requires-python 对齐
+src = ["src", "tests"]              # 让 isort 正确识别 first-party
+extend-exclude = ["dist", "build"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "PT", "RUF", "TID", "PERF"]
+ignore = [
+    "E501",       # 行宽由 formatter 决定
+    # RUF001/002/003 会把中文注释和文案里的全角标点（，：（））报成
+    # "ambiguous unicode character"，一个中文项目能刷出几十条。
+    # 纯英文代码库可以删掉这三条，它们是有用的。
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]            # 允许纯重导出
+"tests/**/*.py" = ["TID252"]        # 测试可用相对导入
+
+[tool.ruff.lint.isort]
+known-first-party = ["my_package"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+# ---------------------------------------------------------------- 类型检查
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+# 无可类型信息的三方库，单独放过（务必写窄，别整体 relax）
+module = ["untyped_lib.*"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------- 测试
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+filterwarnings = ["error"]          # 警告即错误，避免弃用警告堆积
+markers = [
+    "slow: 慢测试，本地用 -m 'not slow' 跳过",
+    "integration: 需要外部服务（DB/队列）",
+]
+
+# ---------------------------------------------------------------- 覆盖率
+
+[tool.coverage.run]
+branch = true
+parallel = true                     # xdist 下必须开，否则 worker 计数互相覆盖
+source = ["src/my_package"]
+
+[tool.coverage.report]
+fail_under = 80                     # 从 75 起，每季度 +2，只升不降
+show_missing = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@overload",
+    "if __name__ == .__main__.:",
+]
